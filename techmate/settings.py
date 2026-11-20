@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "marketplace",
     "community",
     "troubleshooting",
+    "rest_framework",
 ]
 
 MIDDLEWARE = [

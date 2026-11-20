@@ -24,5 +24,10 @@ urlpatterns = [
     path('explorer/', include('explorer.urls')),    
     path('marketplace/', include('marketplace.urls')),    
     path('community/', include('community.urls')),    
-    path('troubleshooting/', include('troubleshooting.urls')),    
+    path('troubleshooting/', include('troubleshooting.urls')), 
+    path("api-auth/", include("rest_framework.urls")),   
+]
+
+urlpatterns += [
+    path("api/v1/", include("main.api_urls")), #main
 ]
