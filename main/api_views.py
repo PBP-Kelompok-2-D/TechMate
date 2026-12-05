@@ -1,7 +1,6 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -11,7 +10,6 @@ from main.serializers import ProfileSerializer, ReportSerializer
 
 
 @api_view(["GET"])
-@authentication_classes([SessionAuthentication])
 @permission_classes([AllowAny])
 def profile_list(request):
     username_query = request.GET.get("username", "").strip()
@@ -25,7 +23,6 @@ def profile_list(request):
 
 
 @api_view(["GET", "PUT", "PATCH"])
-@authentication_classes([SessionAuthentication])
 @permission_classes([IsAdminOrProfileOwnerOrReadOnly])
 def profile_detail(request, profile_id):
     profile = get_object_or_404(Profile.objects.select_related("user"), pk=profile_id)
@@ -50,7 +47,6 @@ def profile_detail(request, profile_id):
 
 
 @api_view(["GET"])
-@authentication_classes([SessionAuthentication])
 @permission_classes([IsSuperUser])
 def report_list(request):
     reports = Report.objects.select_related("reporter", "reported_user").all()
@@ -58,7 +54,6 @@ def report_list(request):
     return Response(serializer.data, status=status.HTTP_200_OK)
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
 @permission_classes([IsAuthenticated, CannotReportSelf])
 def profile_report(request, profile_id):
     profile = get_object_or_404(Profile.objects.select_related("user"), pk=profile_id)
@@ -71,4 +66,12 @@ def profile_report(request, profile_id):
     serializer.is_valid(raise_exception=True)
     serializer.save(reporter=request.user, reported_user=profile.user)
     return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def api_logout(request):
+    if request.auth is not None:
+        request.auth.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
