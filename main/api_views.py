@@ -1,5 +1,7 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.authtoken.models import Token
+from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -7,6 +9,22 @@ from rest_framework.response import Response
 from main.models import Profile, Report
 from main.permissions import CannotReportSelf, IsAdminOrProfileOwnerOrReadOnly, IsSuperUser
 from main.serializers import ProfileSerializer, ReportSerializer
+
+
+class CustomAuthToken(ObtainAuthToken):
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        token, created = Token.objects.get_or_create(user=user)
+        profile, created_profile = Profile.objects.get_or_create(user=user)
+        return Response(
+            {
+                "token": token.key,
+                "profile_id": str(profile.id),
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 @api_view(["GET"])
@@ -74,4 +92,3 @@ def api_logout(request):
     if request.auth is not None:
         request.auth.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
-
