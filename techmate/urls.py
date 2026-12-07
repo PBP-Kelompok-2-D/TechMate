@@ -25,7 +25,8 @@ urlpatterns = [
     path('marketplace/', include('marketplace.urls')),    
     path('community/', include('community.urls')),    
     path('troubleshooting/', include('troubleshooting.urls')), 
-    path("api-auth/", include("rest_framework.urls")),   
+    path("api-auth/", include("rest_framework.urls")),
+    path('api/v1/community/', include('community.api_urls')),   
 ]
 
 urlpatterns += [
