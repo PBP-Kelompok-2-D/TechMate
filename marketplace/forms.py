@@ -34,7 +34,7 @@ class NewItemForm(forms.ModelForm):
 class EditItemForm(forms.ModelForm):
     class Meta:
         model = Item
-        fields = ['name', 'description', 'price', 'image', 'is_sold']
+        fields = ['name', 'description', 'price', 'image', 'is_sold', 'contact_number',]
 
         widgets = {
             'name' : forms.TextInput(attrs={
@@ -48,7 +48,11 @@ class EditItemForm(forms.ModelForm):
             }),
             'image' : forms.FileInput(attrs={
                             'class': INPUT_CLASS
-            })
+            }),
+            'contact_number' : forms.TextInput(attrs={
+                'class': INPUT_CLASS,
+                'placeholder': 'Nomor WhatsApp (contoh: 6285817544682) atau Link IG'
+            }),
         }
 
 class ConversationMessageForm(forms.ModelForm):
