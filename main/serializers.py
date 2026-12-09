@@ -1,5 +1,4 @@
 from django.utils.html import strip_tags
-from explorer.models import Laptop
 from rest_framework import serializers
 
 from main.models import Profile, Report
@@ -38,15 +37,3 @@ class ReportSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError("Description cannot be empty.")
         return value
-
-
-
-
-class LaptopSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Laptop
-        fields = [
-            "name", "cpu", "price",
-            "ram_gb", "vram_gb", "storage_gb",
-            "recommended_for",
-        ]

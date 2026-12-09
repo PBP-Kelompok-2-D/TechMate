@@ -27,6 +27,7 @@ urlpatterns = [
     path('troubleshooting/', include('troubleshooting.urls')), 
     path("api-auth/", include("rest_framework.urls")),
     path('api/v1/community/', include('community.api_urls')),   
+    path("api/v1/explorer/", include("explorer.api_urls")),
 ]
 
 urlpatterns += [
