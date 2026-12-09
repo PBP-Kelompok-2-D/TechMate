@@ -1,4 +1,6 @@
 from django.shortcuts import get_object_or_404
+from explorer.models import Laptop
+from main.serializers import LaptopSerializer
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.authtoken.views import ObtainAuthToken
@@ -92,3 +94,10 @@ def api_logout(request):
     if request.auth is not None:
         request.auth.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def explorer_laptops(request):
+    serializer = LaptopSerializer(Laptop.objects.all(), many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
