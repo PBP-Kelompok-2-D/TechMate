@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from . import views
 
 # Baris ini wajib ditambahkan agar Django mengenali namespace 'community'
@@ -20,4 +20,6 @@ urlpatterns = [
     # --- Rute untuk Sistem Rating & Review ---
     path('reviews/', views.review_list, name='review_list'),
     path('reviews/baru/', views.create_review, name='create_review'),
+
+    path("marketplace/", include("marketplace.urls")),
 ]

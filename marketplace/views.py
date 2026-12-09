@@ -2,6 +2,36 @@ from django.shortcuts import get_object_or_404, render, redirect
 from marketplace.models import Category, Item, Conversation, ConversationMessage
 from django.contrib.auth.decorators import login_required
 from marketplace.forms import NewItemForm, EditItemForm, ConversationMessageForm
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
+import json
+
+def _get_item_owner(item: Item):
+    # Menyesuaikan bila model Item memakai atribut `created_by` atau `user`
+    if hasattr(item, "created_by"):
+        return item.created_by
+    return getattr(item, "user", None)
+
+
+def _set_item_owner(item: Item, user):
+    if hasattr(item, "created_by"):
+        item.created_by = user
+    elif hasattr(item, "user"):
+        item.user = user
+
+
+def _serialize_item(item: Item) -> dict:
+    owner = _get_item_owner(item)
+    return {
+        "id": str(item.id),
+        "name": item.name,
+        "price": item.price,
+        "description": item.description,
+        "category": item.category.name if hasattr(item.category, "name") else str(item.category),
+        "is_sold": getattr(item, "is_sold", False),
+        "user": owner.id if owner else None,
+    }
 
 # Create your views here.
 def show_market(request):
@@ -125,3 +155,63 @@ def new_conversation(request, item_pk):
     return render(request, 'templates/contact.html', {
         'form' : form,
     })
+
+@require_GET
+def show_json(request):
+    queryset = Item.objects.filter(is_sold=False)
+    category = request.GET.get("category")
+    if category:
+        queryset = queryset.filter(category=category)
+
+    data = [_serialize_item(item) for item in queryset]
+    return JsonResponse(data, safe=False)
+
+
+@require_GET
+def show_json_by_id(request, pk):
+    item = get_object_or_404(Item, pk=pk)
+    return JsonResponse(_serialize_item(item))
+
+
+@csrf_exempt
+@require_POST
+def create_item_json(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"detail": "Invalid JSON"}, status=400)
+
+    name = (payload.get("name") or "").strip()
+    description = (payload.get("description") or "").strip()
+    category_value = payload.get("category") or "smartphone"
+
+    try:
+        price = int(payload.get("price"))
+    except (TypeError, ValueError):
+        return JsonResponse({"detail": "Price must be an integer"}, status=400)
+
+    if not name or price < 0:
+        return JsonResponse(
+            {"detail": "Name is required and price must be >= 0"},
+            status=400,
+        )
+
+    item = Item(
+        name=name,
+        price=price,
+        description=description,
+    )
+    if hasattr(item, "category"):
+        category_field = Item._meta.get_field("category")
+        if getattr(category_field, "related_model", None) is Category:
+            category_obj = Category.objects.filter(name=category_value).first()
+            if category_obj:
+                item.category = category_obj
+        else:
+            item.category = category_value
+
+    if request.user.is_authenticated:
+        _set_item_owner(item, request.user)
+
+    item.save()
+    return JsonResponse(_serialize_item(item), status=201)
